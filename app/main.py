@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
+from pathlib import Path
 import gradio as gr
 
 from app.config.settings import settings
@@ -147,6 +148,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def no_cache_web_assets(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/web/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 # 全局异常处理器
 @app.exception_handler(APIException)
 async def api_exception_handler(request: Request, exc: APIException):
@@ -186,6 +194,16 @@ else:
 # Mount static files (serve uploaded images)
 app.mount("/images", StaticFiles(directory="data"), name="images")
 
+# Mount modern Studio Web UI at /web
+WEB_UI_DIR = Path(__file__).resolve().parent / "web"
+if WEB_UI_DIR.exists():
+    @app.get("/web")
+    async def redirect_web():
+        """Redirect /web to /web/"""
+        return RedirectResponse(url="/web/")
+
+    app.mount("/web", StaticFiles(directory=str(WEB_UI_DIR), html=True), name="web")
+
 # Redirect /ui to /ui/ for Gradio
 @app.get("/ui")
 async def redirect_ui():
@@ -194,6 +212,49 @@ async def redirect_ui():
 
 # Mount Gradio UI to /ui with i18n support
 app = gr.mount_gradio_app(app, demo, path="/ui", i18n=i18n)
+
+@app.get("/api/web/status")
+async def web_status():
+    """Runtime status for the Studio Web UI"""
+    pipeline = get_pipeline()
+    models_loaded = False
+    model_detail = {}
+
+    if settings.app_mode == "object":
+        from app.services.pipelines.object_pipeline import object_pipeline
+        models_loaded = object_pipeline.dinov3_session is not None
+        model_detail = {
+            "dinov3_loaded": object_pipeline.dinov3_session is not None,
+            "bg_removal_loaded": object_pipeline.bg_removal_session is not None,
+            "bg_removal_type": object_pipeline.bg_model_type,
+            "dinov3_model": settings.dinov3_model or settings.get_dinov3_model_path(),
+        }
+    elif settings.app_mode == "face":
+        from app.services.pipelines.face_pipeline import face_pipeline
+        models_loaded = face_pipeline.app is not None
+        model_detail = {
+            "insightface_loaded": face_pipeline.app is not None,
+            "face_model_name": settings.face_model_name,
+            "enable_liveness": settings.enable_liveness,
+            "liveness_loaded": face_pipeline.liveness_detector is not None,
+        }
+
+    return {
+        "status": "online",
+        "app_name": settings.app_name,
+        "version": settings.app_version,
+        "mode": settings.app_mode,
+        "collection": pipeline.get_collection_name(),
+        "vector_dimension": pipeline.get_vector_dim(),
+        "models_loaded": models_loaded,
+        "models": model_detail,
+        "endpoints": {
+            "match": f"/api/{settings.app_mode}/match/file",
+            "train": f"/api/{settings.app_mode}/train/file",
+            "list": "/api/face/person/list" if settings.app_mode == "face" else "/api/object/list",
+            "stats": "/api/face/person/stats/summary" if settings.app_mode == "face" else "/api/object/stats/summary",
+        },
+    }
 
 @app.get("/")
 async def root():
@@ -204,7 +265,10 @@ async def root():
         "version": settings.app_version,
         "mode": settings.app_mode,
         "collection": pipeline.get_collection_name(),
-        "vector_dimension": f"{pipeline.get_vector_dim()}D"
+        "vector_dimension": f"{pipeline.get_vector_dim()}D",
+        "web_ui": "/web/",
+        "gradio_ui": "/ui/",
+        "docs": "/docs"
     }
 
     # 根据模式返回不同的模型信息

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="steel">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KoalaqVision · 实时视觉检索工作台</title>
+    <link rel="stylesheet" href="./fonts/rounded.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="studioShell" class="studio-shell" data-skin="steel" data-dock="true">
+      <!-- Top floating glass masthead -->
+      <header class="studio-masthead">
+        <div class="brand-wrap">
+          <span class="studio-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <path d="M5 10V7.5A2.5 2.5 0 0 1 7.5 5H10M18 5h2.5A2.5 2.5 0 0 1 23 7.5V10M23 18v2.5a2.5 2.5 0 0 1-2.5 2.5H18M10 23H7.5A2.5 2.5 0 0 1 5 20.5V18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="14" cy="14" r="3.4" stroke="currentColor" stroke-width="2" />
+              <circle cx="14" cy="14" r="1.2" fill="currentColor" />
+            </svg>
+          </span>
+          <h1 class="studio-wordmark">KoalaqVision</h1>
+          <span class="brand-sep"></span>
+          <span class="brand-sub">实时视觉检索工作台</span>
+        </div>
+
+        <!-- Connection & backend popover -->
+        <div class="conn" id="connWrap">
+          <button type="button" class="conn-pill" id="connPill" aria-expanded="false">
+            <span class="conn-dot"></span>
+            <span id="connLabel">连接检测中…</span>
+          </button>
+          <div class="popover" id="connPopover" hidden>
+            <div class="popover-title">后端服务连接</div>
+            <label class="field">
+              <span>API 地址（同源留空即可）</span>
+              <input type="text" id="apiBaseInput" class="text-input mono" placeholder="http://localhost:10770" />
+            </label>
+            <div class="kv">
+              <span>识别模式</span>
+              <span class="mono" id="popMode">--</span>
+              <span>模型状态</span>
+              <span class="mono" id="popModelStatus">--</span>
+              <span>向量维度</span>
+              <span class="mono" id="popVectorDim">--</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary sm" id="btnReconnect">重新检测</button>
+              <button type="button" class="btn sm" id="btnCloseConnPop">关闭</button>
+            </div>
+          </div>
+        </div>
+
+        <span class="badge mode-badge" id="modeBadge">MODE · --</span>
+
+        <div class="studio-nav-links">
+          <a class="studio-control-link" href="/docs" target="_blank" rel="noreferrer">API 文档</a>
+          <a class="studio-control-link" href="/ui/" target="_blank" rel="noreferrer">Gradio UI</a>
+
+          <!-- Skin switcher (exact 18-nienie-sim 3-skin system) -->
+          <div class="skin-menu" id="skinMenu">
+            <button
+              type="button"
+              class="studio-skin-trigger"
+              id="skinTrigger"
+              title="切换界面皮肤"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M10 3a7 7 0 0 0 0 14V3Z" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+            <div class="popover skin-pop" id="skinPop" hidden>
+              <div class="skin-pop-title">界面皮肤</div>
+              <button type="button" class="skin-option" data-skin-pick="steel" aria-checked="true">
+                <span class="studio-skin-swatch" data-swatch="steel"></span>
+                <span>蓝钢</span>
+                <span class="skin-check">✓</span>
+              </button>
+              <button type="button" class="skin-option" data-skin-pick="blue-white" aria-checked="false">
+                <span class="studio-skin-swatch" data-swatch="blue-white"></span>
+                <span>蓝白</span>
+                <span class="skin-check">✓</span>
+              </button>
+              <button type="button" class="skin-option" data-skin-pick="glass-dark" aria-checked="false">
+                <span class="studio-skin-swatch" data-swatch="glass-dark"></span>
+                <span>玻璃黑</span>
+                <span class="skin-check">✓</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main 3-column workcell -->
+      <main class="studio-workcell">
+        <!-- Left control panel -->
+        <aside class="left-stack">
+          <div class="panel-scroll">
+            <!-- Camera & Prediction control card -->
+            <section class="card" id="controlCard">
+              <div class="card-head">
+                <h3>摄像头与预测</h3>
+                <span class="badge" id="predictStateBadge">待机</span>
+              </div>
+
+              <div class="field">
+                <span>本地摄像头设备</span>
+                <div class="select-row">
+                  <select id="cameraSelect" class="text-input">
+                    <option value="">默认摄像头</option>
+                  </select>
+                  <button type="button" class="btn sm icon-only" id="btnRefreshDevices" title="刷新摄像头列表">
+                    <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16.5 10a6.5 6.5 0 1 1-1.6-4.3" />
+                      <path d="M16.5 3.8v3.6h-3.6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field">
+                <span>采集分辨率</span>
+                <div class="segmented sm" id="resSegmented">
+                  <button type="button" data-res="640x480">480p</button>
+                  <button type="button" data-res="1280x720" class="on">720p</button>
+                  <button type="button" data-res="1920x1080">1080p</button>
+                </div>
+              </div>
+
+              <button type="button" class="btn block" id="btnCameraToggle" title="快捷键: C">
+                <span class="btn-dot" id="cameraBtnDot"></span>
+                <span id="cameraBtnText">开启本地摄像头</span>
+              </button>
+
+              <div class="btn-row">
+                <button type="button" class="btn primary" id="btnStartPredict" title="快捷键: Space" disabled>
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+                    <path d="M4.2 2.8a.7.7 0 0 1 1.05-.6l8.2 5.2a.7.7 0 0 1 0 1.2l-8.2 5.2a.7.7 0 0 1-1.05-.6V2.8Z" />
+                  </svg>
+                  <span>开始预测</span>
+                </button>
+                <button type="button" class="btn danger" id="btnStopPredict" title="快捷键: Space" disabled>
+                  <span class="stop-square"></span>
+                  <span>停止预测</span>
+                </button>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" class="btn sm" id="btnSinglePredict" title="快捷键: S" disabled>单次预测</button>
+                <button type="button" class="btn sm" id="btnUploadPredict">本地图片预测</button>
+                <input type="file" id="uploadPredictInput" accept="image/*" hidden />
+              </div>
+            </section>
+
+            <!-- Inference parameters card -->
+            <section class="card">
+              <div class="card-head">
+                <h3>预测参数</h3>
+                <span class="sub mono" id="intervalReadout">极速 (0ms)</span>
+              </div>
+
+              <div class="field">
+                <span>连续预测间隔</span>
+                <div class="segmented sm" id="intervalSegmented">
+                  <button type="button" data-interval="0" class="on">极速</button>
+                  <button type="button" data-interval="200">200ms</button>
+                  <button type="button" data-interval="500">500ms</button>
+                  <button type="button" data-interval="1000">1s</button>
+                </div>
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <span>相似度阈值</span>
+                  <span class="mono" id="confValue">0.70</span>
+                </div>
+                <input type="range" id="confRange" min="0.30" max="0.95" step="0.01" value="0.70" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <span>返回 Top-K</span>
+                  <span class="mono" id="topkValue">5</span>
+                </div>
+                <input type="range" id="topkRange" min="1" max="10" step="1" value="5" />
+              </div>
+
+              <div class="toggle-list">
+                <label class="mini-check" id="livenessToggleRow">
+                  <input type="checkbox" id="chkLiveness" checked />
+                  <span>启用活体检测 (Anti-Spoofing)</span>
+                </label>
+                <label class="mini-check">
+                  <input type="checkbox" id="chkOverlay" checked />
+                  <span>在画面上叠加识别框</span>
+                </label>
+                <label class="mini-check">
+                  <input type="checkbox" id="chkMirror" checked />
+                  <span>水平镜像预览</span>
+                </label>
+              </div>
+            </section>
+
+            <!-- Live telemetry metrics card -->
+            <section class="card">
+              <div class="card-head">
+                <h3>运行遥测</h3>
+                <span class="sub mono" id="fpsReadout">0.0 FPS</span>
+              </div>
+              <div class="kv">
+                <span>单次耗时</span>
+                <span class="mono" id="statLatency">-- ms</span>
+                <span>累计预测</span>
+                <span class="mono" id="statCount">0 次</span>
+                <span>命中数量</span>
+                <span class="mono" id="statHits">0</span>
+                <span>活体状态</span>
+                <span class="mono" id="statLiveness">--</span>
+                <span>后端模型</span>
+                <span class="mono ellipsis" id="statModel">--</span>
+              </div>
+            </section>
+          </div>
+        </aside>
+
+        <!-- Center camera viewport -->
+        <section class="studio-viewport" id="viewport">
+          <div class="stage-media" id="stageMedia">
+            <video id="cameraVideo" autoplay playsinline muted class="mirror"></video>
+            <img id="staticPreview" alt="上传的预览图片" hidden />
+            <canvas id="overlayCanvas"></canvas>
+
+            <!-- Empty state when camera is off -->
+            <div class="stage-empty" id="stageEmpty">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="6" y="12" width="26" height="24" rx="5" />
+                  <path d="M32 20l10-5v18l-10-5v-8Z" stroke-linejoin="round" />
+                  <circle cx="19" cy="24" r="5" />
+                </svg>
+              </div>
+              <div class="empty-title">本地摄像头未开启</div>
+              <p class="empty-desc">点击下方按钮一键开启本地摄像头，随后可随时开始或停止实时视觉预测；也可以直接拖入本地图片进行测试。</p>
+              <div class="empty-actions">
+                <button type="button" class="btn primary" id="btnEmptyOpenCam">开启本地摄像头</button>
+                <button type="button" class="btn" id="btnEmptyUpload">选择本地图片</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-left HUD chips -->
+          <div class="hud">
+            <div class="hud-chip" id="hudCamera">
+              <span class="conn-dot"></span>
+              <span id="hudCameraText">摄像头未开启</span>
+            </div>
+            <div class="hud-chip" id="hudPredict">
+              <span class="conn-dot"></span>
+              <span id="hudPredictText">预测待机</span>
+            </div>
+            <div class="hud-chip accent" id="hudMatch" hidden>
+              <span id="hudMatchText">--</span>
+            </div>
+          </div>
+
+          <!-- Bottom-left floating glass toolbar -->
+          <div class="toolbar" role="toolbar" aria-label="视图控制">
+            <div class="tool-group">
+              <button type="button" class="tool text" id="tbCamera">开启摄像头</button>
+              <button type="button" class="tool text" id="tbPredict" disabled>开始预测</button>
+              <button type="button" class="tool text" id="tbOnce" disabled>单次</button>
+            </div>
+            <span class="tool-sep"></span>
+            <div class="tool-group">
+              <button type="button" class="tool on" id="tbMirror" title="水平镜像">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M10 3v14M7 6L3.5 10 7 14M13 6l3.5 4-3.5 4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" class="tool on" id="tbOverlay" title="叠加识别框">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M4 7V5a1 1 0 0 1 1-1h2M13 4h2a1 1 0 0 1 1 1v2M16 13v2a1 1 0 0 1-1 1h-2M7 16H5a1 1 0 0 1-1-1v-2" stroke-linecap="round" />
+                  <rect x="7" y="7" width="6" height="6" rx="1" />
+                </svg>
+              </button>
+              <button type="button" class="tool" id="tbSnapshot" title="保存当前画面 PNG" disabled>
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h2l1.2-1.5h3.6L13 6h2a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 15 16H5a1.5 1.5 0 0 1-1.5-1.5v-7Z" />
+                  <circle cx="10" cy="11" r="2.6" />
+                </svg>
+              </button>
+              <button type="button" class="tool" id="tbFullscreen" title="全屏切换">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right sidebar -->
+        <aside class="studio-sidebar">
+          <div class="studio-sidebar-head">
+            <div class="studio-tabs" role="tablist">
+              <button type="button" role="tab" data-tab="results" aria-selected="true">实时结果</button>
+              <button type="button" role="tab" data-tab="register" aria-selected="false">抓拍注册</button>
+              <button type="button" role="tab" data-tab="library" aria-selected="false">底库管理</button>
+            </div>
+          </div>
+
+          <div class="studio-workbench-panel">
+            <!-- Tab 1: Live prediction results -->
+            <div class="tab-pane" id="tab-results">
+              <div class="result-summary card subtle" id="resultSummary">
+                <div class="card-head">
+                  <h3>当前识别概览</h3>
+                  <span class="sub mono" id="resultTime">--</span>
+                </div>
+                <div id="resultHeadline" class="result-headline muted">尚未执行预测</div>
+                <div class="timing-bars" id="timingBars" hidden></div>
+              </div>
+
+              <div class="matches-list" id="matchesList">
+                <div class="empty-mini">
+                  开启摄像头并点击「开始预测」，这里会实时展示 Top-K 匹配结果与相似度。
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Quick capture & register -->
+            <div class="tab-pane" id="tab-register" hidden>
+              <div class="card subtle">
+                <div class="card-head">
+                  <h3>从摄像头抓拍入库</h3>
+                  <span class="badge" id="regModeTag">FACE</span>
+                </div>
+                <p class="note">开启本地摄像头后，输入目标 ID 即可一键抓拍当前画面并注册到 KoalaqVision 向量库中。</p>
+
+                <label class="field">
+                  <span id="regIdLabel">人员 ID (person_id)</span>
+                  <input type="text" id="regIdInput" class="text-input" placeholder="例如：zhangsan / user_001" />
+                </label>
+
+                <label class="field">
+                  <span>自定义元数据 JSON（可选）</span>
+                  <input type="text" id="regCustomInput" class="text-input mono" placeholder='{"name":"张三","dept":"研发"}' />
+                </label>
+
+                <label class="mini-check" id="regLivenessRow">
+                  <input type="checkbox" id="chkRegLiveness" />
+                  <span>注册时执行活体校验</span>
+                </label>
+
+                <div class="btn-row">
+                  <button type="button" class="btn primary" id="btnCaptureRegister">抓拍并注册</button>
+                  <button type="button" class="btn" id="btnFileRegister">选图注册</button>
+                  <input type="file" id="regFileInput" accept="image/*" hidden />
+                </div>
+
+                <div id="regFeedback" class="callout small" hidden></div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Library management -->
+            <div class="tab-pane" id="tab-library" hidden>
+              <div class="card subtle">
+                <div class="card-head">
+                  <h3>底库统计</h3>
+                  <button type="button" class="btn xs" id="btnRefreshLibrary">刷新</button>
+                </div>
+                <div class="kv">
+                  <span id="libEntityLabel">已注册人数</span>
+                  <span class="mono" id="libTotalEntities">--</span>
+                  <span>样本图片数</span>
+                  <span class="mono" id="libTotalImages">--</span>
+                  <span>特征维度</span>
+                  <span class="mono" id="libVectorDim">--</span>
+                </div>
+              </div>
+
+              <div class="library-list" id="libraryList">
+                <div class="empty-mini">点击「刷新」加载当前底库列表</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Bottom collapsible telemetry & log dock -->
+      <footer class="telemetry-dock" id="telemetryDock">
+        <div class="dock-head">
+          <button type="button" class="studio-feedback-toggle" id="btnToggleDock">
+            <span id="dockToggleLabel">▾ 推理遥测与日志</span>
+          </button>
+          <div class="dock-meta">
+            <span class="mono" id="dockAvgLatency">平均耗时 -- ms</span>
+            <button type="button" class="btn xs ghost" id="btnClearLog">清空日志</button>
+          </div>
+        </div>
+        <div class="dock-body" id="dockBody">
+          <div class="spark-panel">
+            <div class="spark-head">
+              <span>推理延迟曲线 (ms)</span>
+              <span class="mono sub" id="sparkRange">最近 40 帧</span>
+            </div>
+            <canvas id="latencyChart" class="chart"></canvas>
+          </div>
+          <div class="log-panel" id="logList" role="log" aria-live="polite"></div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Offscreen capture canvas -->
+    <canvas id="captureCanvas" hidden></canvas>
+
+    <!-- Floating toast container -->
+    <div class="toasts" id="toasts"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

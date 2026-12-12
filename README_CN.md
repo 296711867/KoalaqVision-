@@ -33,7 +33,8 @@ KoalaqVision 是一个工业级视觉检索系统，提供两种检索模式：
 - **工业级模型**：采用 DINOv3、InsightFace、U2Net 等成熟开源模型
 - **向量检索**：基于 Weaviate 向量数据库，支持毫秒级相似度搜索
 - **完整 API**：RESTful 接口 + Swagger 文档
-- **Web 界面**：简单的测试管理界面，基于Gradio
+- **Studio Web UI (`/web/`)**：原生实时摄像头工作台，支持一键开启本地摄像头、开始/停止连续预测、多人脸框与 5 点关键点叠加、抓拍注册入库、底库管理及三套皮肤切换（蓝钢 / 蓝白 / 玻璃黑）
+- **Gradio 界面 (`/ui/`)**：简单测试管理界面
 - **容器化部署**：使用docker compose部署，一键启动，无需配置  
 
 ## 模型选择
@@ -77,6 +78,13 @@ docker compose -f deploy/docker-compose.yml up -d
 
 **访问服务：**
 
+- **Studio Web UI（推荐，实时摄像头工作台）**: http://localhost:10770/web/
+  - 一键开启/关闭本地摄像头，支持多摄像头切换与 480p/720p/1080p 分辨率选择
+  - 一键**开始预测 / 停止预测**、单次预测、拖拽/上传本地图片预测
+  - 实时绘制人脸角标框、5 点五官关键点与身份置信度，内置抓拍注册与底库管理
+  - 内置蓝钢 / 蓝白 / 玻璃黑三套皮肤，使用 `975 Yuan UI` 字体，支持快捷键（`Space` / `C` / `S` / `M`）
+  - 详细使用说明见：[Studio Web UI 指南](docs/zh/web-ui.md)
+
 - **Gradio UI**: http://localhost:10770/ui
   - 简单的测试界面
   - 上传图片并交互式测试搜索功能  
@@ -87,6 +95,24 @@ docker compose -f deploy/docker-compose.yml up -d
 - **Swagger API 文档**: http://localhost:10770/docs
 
 ### 本地运行
+
+**Windows 一键启动 Studio Web UI（推荐）：**
+
+```powershell
+# 直接双击 start_web.bat，或在命令行运行：
+python run_web.py
+# 启动后访问 http://127.0.0.1:10770/web/
+```
+
+> 说明：`run_web.py` 会优先加载完整的 KoalaqVision 后端（InsightFace / DINOv3 + Weaviate）；若当前环境尚未安装完整依赖，会自动回退至本地 **OpenCV YuNet + SFace ONNX** 轻量模式，无需 Docker 即可直接体验本地摄像头实时人脸检测、注册与 1:N 识别。
+
+**运行边界条件自测：**
+
+```powershell
+python tests/test_web_server.py
+```
+
+**完整本地后端运行（Linux / macOS）：**
 
 ```bash
 # 安装依赖
@@ -131,6 +157,7 @@ environment:
 
 ## 文档
 
+- [Studio Web UI 指南](docs/zh/web-ui.md) - 实时摄像头工作台使用与架构说明
 - [配置指南](docs/zh/configuration.md) - 完整的配置参考
 - [API 接口文档](docs/zh/api.md) - 完整的 API 端点说明
 - [快速开始](docs/zh/quickstart.md) - 5分钟快速上手

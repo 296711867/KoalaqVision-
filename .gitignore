@@ -1,6 +1,7 @@
 # Data directories - user generated content
 data/upload/
 data/temp/
+data/preview_faces/
 
 # ============================================================
 # AI Models - Exclude all models from git (too large for GitHub)
@@ -31,6 +32,9 @@ data/models/buffalo_sc/
 # Exclude liveness detection models
 data/models/minifasnet/
 
+# Exclude local OpenCV YuNet/SFace models
+data/models/opencv_face/
+
 # Keep model directory structure (but empty)
 !data/models/.gitkeep
 
@@ -49,6 +53,7 @@ logs/
 
 # Python缓存
 __pycache__/
+.pytest_cache/
 *.pyc
 *.pyo
 *.pyd

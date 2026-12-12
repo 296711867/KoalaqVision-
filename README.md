@@ -31,7 +31,8 @@ For detailed test reports, see: [Test Report](./docs/en/test-report.md)
 - **Industrial-grade Models**: Uses mature open-source models including DINOv3, InsightFace, U2Net
 - **Vector Retrieval**: Based on Weaviate vector database, supports millisecond-level similarity search
 - **Complete API**: RESTful interface + Swagger documentation
-- **Web Interface**: Simple test management interface based on Gradio
+- **Studio Web UI (`/web/`)**: Real-time local camera workbench with Start/Stop continuous prediction, multi-face bounding boxes & 5-point landmarks, 1-click capture registration, library management, and 3 themes (`steel` / `blue-white` / `glass-dark`)
+- **Gradio UI (`/ui/`)**: Simple test management interface based on Gradio
 - **Containerized Deployment**: One-click deployment using docker compose, no configuration required
 
 ## Model Selection
@@ -75,6 +76,11 @@ docker compose -f deploy/docker-compose.yml up -d
 
 **Access Services:**
 
+- **Studio Web UI (Recommended, Live Camera Workbench)**: http://localhost:10770/web/
+  - One-click local webcam control, Start/Stop continuous prediction, single-frame & image upload testing
+  - Live bounding-box + 5-point landmark overlay, capture-to-register, and library management
+  - Keyboard shortcuts: `Space` (Start/Stop prediction), `C` (Camera), `S` (Single predict), `M` (Mirror)
+
 - **Gradio UI**: http://localhost:10770/ui
   - Simple test interface
   - Upload images and interactively test search functionality
@@ -84,6 +90,18 @@ docker compose -f deploy/docker-compose.yml up -d
 - **Swagger API Documentation**: http://localhost:10770/docs
 
 ### Local Deployment
+
+**Windows / Quick Studio Web UI Launcher:**
+
+```powershell
+# Double-click start_web.bat or run:
+python run_web.py
+# Open http://127.0.0.1:10770/web/
+```
+
+`run_web.py` automatically starts the full KoalaqVision backend when dependencies are installed, and falls back to a local **OpenCV YuNet + SFace ONNX** mode otherwise. Run `python tests/test_web_server.py` to execute the backend edge-case test suite.
+
+**Full Local Backend (Linux / macOS):**
 
 ```bash
 # Install dependencies

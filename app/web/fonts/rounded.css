@@ -1,0 +1,16 @@
+/* 975 Yuan SC web subsets, SIL OFL 1.1. See OFL-975Yuan.txt. */
+@font-face {
+  font-family: '975 Yuan UI';
+  src: url('./975-yuan-sc-400.woff2') format('woff2');
+  font-weight: 400 549;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: '975 Yuan UI';
+  src: url('./975-yuan-sc-700.woff2') format('woff2');
+  font-weight: 550 800;
+  font-style: normal;
+  font-display: swap;
+}
